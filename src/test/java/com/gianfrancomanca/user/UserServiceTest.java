@@ -33,7 +33,7 @@ class UserServiceTest {
     @Test
     @DisplayName("Should return user by id")
     void getUserByIdTest1() {
-        given(underTest.getUserById(anyString())).willReturn(Optional.of(users.get(1)), Optional.of(users.get(2)));
+        given(userDao.getUserById(anyString())).willReturn(Optional.of(users.get(1)), Optional.of(users.get(2)));
         var actual = underTest.getUserById("e0df02f5-0234-4f4a-a281-c14163d5eaf0");
         assertThat(actual.get().getName()).isEqualTo("Galileo Galilei");
         actual = underTest.getUserById("4a8833f9-a652-4487-a81e-1c9de3a9ce91");
@@ -45,7 +45,7 @@ class UserServiceTest {
     @Test
     @DisplayName("Should return optional empty")
     void getUserByIdTest2() {
-        given(underTest.getUserById(anyString())).willReturn(Optional.empty());
+        given(userDao.getUserById(anyString())).willReturn(Optional.empty());
         var actual = underTest.getUserById("e0df02f5-0234-4f4a-b691-c14163d5cbq8");
         assertThat(actual).isEmpty();
         then(userDao).should().getUserById(any());
@@ -55,7 +55,7 @@ class UserServiceTest {
     @Test
     @DisplayName("Should return all users")
     void getAllUsersTest1() {
-        given(underTest.getAllUsers()).willReturn(users);
+        given(userDao.getUsers()).willReturn(users);
         assertThat(underTest.getAllUsers()).isEqualTo(users);
         then(userDao).should().getUsers();
         then(userDao).shouldHaveNoMoreInteractions();
@@ -64,7 +64,7 @@ class UserServiceTest {
     @Test
     @DisplayName("Should return an empty list")
     void getAllUsersTest() {
-        given(underTest.getAllUsers()).willReturn(new ArrayList<>());
+        given(userDao.getUsers()).willReturn(new ArrayList<>());
         assertThat(underTest.getAllUsers().size()).isEqualTo(0);
         then(userDao).should().getUsers();
         then(userDao).shouldHaveNoMoreInteractions();
