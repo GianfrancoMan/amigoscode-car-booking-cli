@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
@@ -35,6 +36,7 @@ class UserArrayDataSourceServiceTest {
         //When
         var actual = underTest.getUserById(id);
         //Then
+        assertThat(actual).isExactlyInstanceOf(Optional.class);
         assertThat(actual.isPresent()).isEqualTo(true);
         assertThat(actual.get().getName()).isEqualTo("Gianfranco Manca");
         assertThat(actual.get().getId().toString()).isEqualTo(id);
@@ -48,6 +50,7 @@ class UserArrayDataSourceServiceTest {
         //When
         var actual = underTest.getUserById(id);
         //Then
+        assertThat(actual).isExactlyInstanceOf(Optional.class);
         assertThat(actual.isEmpty()).isEqualTo(true);
     }
 }

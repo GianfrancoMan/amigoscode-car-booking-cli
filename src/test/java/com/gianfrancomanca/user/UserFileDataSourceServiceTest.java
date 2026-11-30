@@ -28,12 +28,9 @@ class UserFileDataSourceServiceTest {
         try (FileOutputStream fos =
                      new FileOutputStream("src/test/resources/user-file-data-source.cs");
              ObjectOutputStream oos = new ObjectOutputStream(fos)) {
-            System.out.println("Writing to file...");
             oos.writeObject(users);
             System.out.println("Done.");
-        } catch (IOException e) {
-            System.out.println("exception occurred" + e);
-        }
+        } catch (IOException e) {}
     }
 
     @Test
@@ -65,7 +62,7 @@ class UserFileDataSourceServiceTest {
     }
 
     @Test
-    @DisplayName("Should return an Optional that wrap the user with the given userid")
+    @DisplayName("Should return an Optional that wrap the user with the given user-id")
     void getUserByIdTest1() {
         //given
         underTest = new UserFileDataSourceService("src/test/resources/user-file-data-source.cs");
@@ -79,7 +76,7 @@ class UserFileDataSourceServiceTest {
     }
 
     @Test
-    @DisplayName("Should return an empty Optional when the given userid no exists")
+    @DisplayName("Should return an empty Optional when the given user-id no exists")
     void getUserByIdTest2() {
         //given
         underTest = new UserFileDataSourceService("src/test/resources/user-file-data-source.cs");
@@ -91,7 +88,7 @@ class UserFileDataSourceServiceTest {
     }
 
     @Test
-    @DisplayName("Should return an empty Optional when the given userid is invalid")
+    @DisplayName("Should return an empty Optional when the given user-id is no valid UUID")
     void getUserByIdTest3() {
         //given
         underTest = new UserFileDataSourceService("src/test/resources/user-file-data-source.cs");
