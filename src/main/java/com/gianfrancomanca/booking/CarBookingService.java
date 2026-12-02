@@ -49,8 +49,9 @@ public class CarBookingService {
     }
 
     //get a booking by its id
-    public CarBooking getBookingById(String id) {
-        return carBookingDao.findBookingById(id).orElse(null);
+    public Optional<CarBooking> getBookingById(String id) {
+        if(null == id || id.isBlank()) return Optional.empty();
+        return carBookingDao.findBookingById(id);
     }
 
     //cancel a booking

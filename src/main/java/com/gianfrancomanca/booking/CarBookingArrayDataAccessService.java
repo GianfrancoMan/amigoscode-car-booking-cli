@@ -1,14 +1,10 @@
 package com.gianfrancomanca.booking;
 
-import com.gianfrancomanca.util.FileManager;
-
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
 public class CarBookingArrayDataAccessService  implements CarBookingDao {
-
-    static int index = 0;
 
     //The where bookings are stored
     private List<CarBooking> bookings;
