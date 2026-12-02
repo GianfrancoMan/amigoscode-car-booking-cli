@@ -3,6 +3,8 @@ package com.gianfrancomanca.user;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -14,7 +16,7 @@ import java.util.UUID;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 
 class UserFileDataSourceServiceTest {
-    private  UserFileDataSourceService underTest;
+    private  UserFileDataSourceService  underTest = new UserFileDataSourceService("src/test/resources/user-file-data-source.cs");
 
     @BeforeEach
     void setUp() {
@@ -29,14 +31,12 @@ class UserFileDataSourceServiceTest {
                      new FileOutputStream("src/test/resources/user-file-data-source.cs");
              ObjectOutputStream oos = new ObjectOutputStream(fos)) {
             oos.writeObject(users);
-            System.out.println("Done.");
         } catch (IOException e) {}
     }
 
     @Test
     @DisplayName("Should return all users")
     void getUsersTest1() {
-        underTest = new UserFileDataSourceService("src/test/resources/user-file-data-source.cs");
         //given
         User user = new User("Gianfranco Manca", UUID.fromString("d6d0a6fc-a406-4f00-969a-7f5bc16b97cb"));
         //When
@@ -75,24 +75,11 @@ class UserFileDataSourceServiceTest {
         assertThat(actual.get().getId().toString()).isEqualTo(userId);
     }
 
-    @Test
-    @DisplayName("Should return an empty Optional when the given user-id no exists")
-    void getUserByIdTest2() {
-        //given
-        underTest = new UserFileDataSourceService("src/test/resources/user-file-data-source.cs");
-        String  userId = UUID.randomUUID().toString();
-        //When
-        var actual = underTest.getUserById(userId);
-        //Then
-        assertThat(actual.isEmpty()).isEqualTo(true);
-    }
-
-    @Test
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {"27609a37-0363-4b90-8536-c595e3c8045b", "-0363-4b90-8536-", "''", "'   '", "null"})
     @DisplayName("Should return an empty Optional when the given user-id is no valid UUID")
-    void getUserByIdTest3() {
+    void getUserByIdTest2(String userId) {
         //given
-        underTest = new UserFileDataSourceService("src/test/resources/user-file-data-source.cs");
-        String  userId = "d6d0a6fc";
         //When
         var actual = underTest.getUserById(userId);
         //Then

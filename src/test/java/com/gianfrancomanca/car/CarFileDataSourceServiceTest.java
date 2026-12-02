@@ -3,6 +3,8 @@ package com.gianfrancomanca.car;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -19,6 +21,7 @@ class CarFileDataSourceServiceTest {
 
     @BeforeEach
     void setUp() {
+         underTest =  new CarFileDataSourceService("src/test/resources/car-file-data-source.cs");
         var cars = new ArrayList<Car>();
         cars.add(new Car(UUID.fromString("16fe24a0-fac0-400e-8e9c-14c8d0c54808"), Brand.FORD, "Focus","EF482LM", new BigDecimal("55.00"), false));
         cars.add(new Car(UUID.fromString("92a99f79-8dff-4d9a-89c0-3c8b67667272"), Brand.AUDI, "Q4 e-tron","GA731NP", new BigDecimal("75.00"), true));
@@ -38,7 +41,6 @@ class CarFileDataSourceServiceTest {
     @DisplayName("Should return all cars")
     void getCarsTest1() {
         //given
-        underTest = new CarFileDataSourceService("src/test/resources/car-file-data-source.cs");
         Car car =
                 new Car(UUID.fromString("2c4c4b47-3eac-41c5-93df-67258fc9b306"), Brand.CUPRA, "Formentor","GC615VS", new BigDecimal("120.00"), false);
         //When
@@ -53,10 +55,32 @@ class CarFileDataSourceServiceTest {
     }
 
     @Test
-    @DisplayName("Should return an empty collection")
+    @DisplayName("Should return an empty collection if there are no cars")
     void getCarsTest2() {
         //given
-        var underTest = new CarFileDataSourceService("src/test/resources/car-file-data-source-empty.cs");
+        var emptyList = new ArrayList<Car>();
+        try (FileOutputStream fos =
+                     new FileOutputStream("src/test/resources/car-file-data-source.cs");
+             ObjectOutputStream oos = new ObjectOutputStream(fos)) {
+            oos.writeObject(emptyList);
+        } catch (IOException e) {}
+        underTest = new CarFileDataSourceService("src/test/resources/car-file-data-source.cs");
+        //When
+        var actual  = underTest.getCars();
+        //Then
+        assertThat(actual).isInstanceOf(ArrayList.class);
+        assertThat(actual.isEmpty()).isEqualTo(true);
+    }
+
+    @Test
+    @DisplayName("Should return an empty collection if cars is null")
+    void getCarsTest3() {
+        //given
+        try (FileOutputStream fos =
+                     new FileOutputStream("src/test/resources/car-file-data-source.cs");
+             ObjectOutputStream oos = new ObjectOutputStream(fos)) {
+            oos.writeObject(null);
+        } catch (IOException e) {}
         //When
         var actual  = underTest.getCars();
         //Then
@@ -78,26 +102,14 @@ class CarFileDataSourceServiceTest {
         assertThat(actual.get().getId().toString()).isEqualTo(carId);
     }
 
-    @Test
-    @DisplayName("Should return an empty Optional when the given car-id no exists")
-    void getCarByIdTest2() {
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {"27609a37-0363-4b90-8536-c595e3c8045b", "-4b90-8536-", "''", "'   '", "null"})
+    @DisplayName("Should return an empty Optional when the given car-id no exists or is no valid")
+    void getCarByIdTest2(String userId) {
         //given
         underTest = new CarFileDataSourceService("src/test/resources/car-file-data-source.cs");
-        String  userId = UUID.randomUUID().toString();
         //When
         var actual = underTest.getCarById(userId);
-        //Then
-        assertThat(actual.isEmpty()).isEqualTo(true);
-    }
-
-    @Test
-    @DisplayName("Should return an empty Optional when the given car-id is no valid UUID")
-    void getCarByIdTest3() {
-        //given
-        underTest = new CarFileDataSourceService("src/test/resources/car-file-data-source.cs");
-        String  carId = "no valid";
-        //When
-        var actual = underTest.getCarById(carId);
         //Then
         assertThat(actual.isEmpty()).isEqualTo(true);
     }

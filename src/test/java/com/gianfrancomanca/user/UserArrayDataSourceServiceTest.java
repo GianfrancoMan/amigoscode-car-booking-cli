@@ -2,6 +2,8 @@ package com.gianfrancomanca.user;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -42,11 +44,10 @@ class UserArrayDataSourceServiceTest {
         assertThat(actual.get().getId().toString()).isEqualTo(id);
     }
 
-    @Test
-    @DisplayName("Should return an empty Optional if the id is not found")
-    void getUserByIdTest2() {
-        //given
-        String id  = "d6d0a6fc-a406-4f00-969a";
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {"27609a37-0363-4b90-8536-c595e3c8045b", "d6d0a6fc-a406-4f00-969a", "''", "'   '", "null"})
+    @DisplayName("Should return an empty Optional if the id is not found or is no valid ")
+    void getUserByIdTest2(String id) {
         //When
         var actual = underTest.getUserById(id);
         //Then
