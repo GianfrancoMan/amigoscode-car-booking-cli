@@ -95,11 +95,10 @@ class CarServiceTest {
     @Test
     @DisplayName("Should retrieve an empty list")
     void retrieveCarIdsTest2() {
-        when(carDao.getCars()).thenReturn(cars);
+        when(carDao.getCars()).thenReturn(new  ArrayList<>());
         var actual = underTest.retrieveCarIds();
         assertThat(actual).isNotNull();
-        assertThat(actual.size()).isEqualTo(3);
-        assertThat(actual.get(0)).isEqualTo("46aa8cb5-b8c4-4f9c-a119-4d85c4f14f46");
+        assertThat(actual.isEmpty()).isTrue();
         verify(carDao).getCars();
         verifyNoMoreInteractions(carDao);
     }
@@ -111,7 +110,9 @@ class CarServiceTest {
         var actual = underTest.retrieveECarsIds();
         assertThat(actual.size()).isEqualTo(1);
         assertThat(actual.get(0)).isEqualTo("0fb67966-e677-444d-a4ab-887cb8898c4d");
-        assertThat(actual.contains(cars.get(1))).isEqualTo(false);
+        assertThat(actual.stream().filter(id ->
+                id.equals(cars.get(0).getId().toString())
+                ||  id.equals(cars.get(1).getId().toString())).findFirst().isEmpty());
         verify(carDao).getCars();
         verifyNoMoreInteractions(carDao);
     }

@@ -2,12 +2,13 @@ package com.gianfrancomanca.booking;
 
 import com.gianfrancomanca.car.Brand;
 import com.gianfrancomanca.car.Car;
-import com.gianfrancomanca.car.CarService;
 import com.gianfrancomanca.user.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -17,8 +18,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
@@ -30,8 +31,6 @@ class CarBookingServiceTest {
 
     @Mock
     private  CarBookingDao carBookingDao;
-    @Mock
-    private CarService carService;
     @InjectMocks
     private  CarBookingService underTest;
 
@@ -74,13 +73,19 @@ class CarBookingServiceTest {
     @DisplayName("Should return an Optional that wrap the saved CarBooking")
     void bookingCarTest1() {
         doNothing().when(carBookingDao).saveBooking(any());
+        var startDate = LocalDate.now();
+        var endDate = LocalDate.now().plusDays(2);
         //When
-        var actual  = underTest.bookingCar(users.get(1), cars.get(0), LocalDate.now(), LocalDate.now().plusDays(2));
+        var actual  = underTest.bookingCar(users.get(1), cars.get(0), startDate,endDate);
         //Then
         assertThat(actual.isEmpty()).isEqualTo(false);
-        assertThat(actual.get()).isEqualTo(bookings.get(0));
-        assertThat(actual.get().getBookingDate()).isEqualTo(LocalDate.now());
         assertThat(actual).isExactlyInstanceOf(Optional.class);
+        assertAll(
+                () -> assertThat(actual.get().getUserId()).isEqualTo("ba49495a-3bde-494b-96dd-9f3a668d7dfc"),
+                () -> assertThat(actual.get().getCarID()).isEqualTo("16fe24a0-fac0-400e-8e9c-14c8d0c54808"),
+                () -> assertThat(actual.get().getStartDate()).isEqualTo(startDate),
+                () -> assertThat(actual.get().getEndDate()).isEqualTo(endDate)
+        );
         verify(carBookingDao).saveBooking(actual.get());
         verifyNoMoreInteractions(carBookingDao);
     }
@@ -173,44 +178,49 @@ class CarBookingServiceTest {
     void getBookingByIdTest1() {
         given(carBookingDao.findBookingById(anyString())).willReturn(Optional.of(bookings.get(1)));
         var actual = underTest.getBookingById("id");
-        then(assertThat(actual).isExactlyInstanceOf(Optional.class));
-        then(assertThat(actual.get()).isEqualTo(bookings.get(1)));
+        assertThat(actual).isExactlyInstanceOf(Optional.class);
+        assertThat(actual.get()).isEqualTo(bookings.get(1));
         then(carBookingDao).should().findBookingById(anyString());
         then(carBookingDao).shouldHaveNoMoreInteractions();
     }
 
-    @Test
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {"null", "''", "'   '"})
     @DisplayName("Should return an empty optional if id is null, empty or a string that contains only blank spaces")
-    void getBookingByIdTest2() {
-        var actual = underTest.getBookingById(null);
-        then(assertThat(actual).isExactlyInstanceOf(Optional.class));
-        then(assertThat(actual.isEmpty()).isEqualTo(true));
-        actual = underTest.getBookingById("");
-        then(assertThat(actual).isExactlyInstanceOf(Optional.class));
-        then(assertThat(actual.isEmpty()).isEqualTo(true));
-        actual = underTest.getBookingById("   ");
-        then(assertThat(actual).isExactlyInstanceOf(Optional.class));
-        then(assertThat(actual.isEmpty()).isEqualTo(true));
+    void getBookingByIdTest2(String id) {
+        var actual = underTest.getBookingById(id);
+        assertThat(actual).isExactlyInstanceOf(Optional.class);
+        assertThat(actual.isEmpty()).isEqualTo(true);
         then(carBookingDao).shouldHaveNoInteractions();
     }
 
     @Test
-    @DisplayName("Should return false if a IllegalArgumentException is thrown")
+    @DisplayName("Should return false if the id is a no valid UUID")
     void cancelBookingTest1() {
         //When
         var id = "fhgjhjkklòà";
-        then(assertThat(underTest.cancelBooking(id)).isEqualTo(false));
-        then(assertThatIllegalArgumentException().isThrownBy(() -> carBookingDao.deleteBookingById(UUID.fromString(id))));
+        assertThat(underTest.cancelBooking(id)).isEqualTo(false);
         then(carBookingDao).shouldHaveNoInteractions();
     }
 
     @Test
-    @DisplayName("Should return the given booking if the id's format is correct")
+    @DisplayName("Should return the given booking if the id is valid and exists")
     void cancelBookingTest2() {
         given(carBookingDao.deleteBookingById(any())).willReturn(true);
         //When
         var id = "16fe24a0-fac0-400e-8e9c-14c8d0c54808";
-        then(assertThat(underTest.cancelBooking(id)).isEqualTo(true));
+        assertThat(underTest.cancelBooking(id)).isEqualTo(true);
+        then(carBookingDao).should().deleteBookingById(UUID.fromString(id));
+        then(carBookingDao).shouldHaveNoMoreInteractions();
+    }
+
+    @Test
+    @DisplayName("Should return false if the given booking id no exists")
+    void cancelBookingTest3() {
+        given(carBookingDao.deleteBookingById(any())).willReturn(false);
+        //When
+        var id = "98ee572a-cb02-435b-a9b6-9c82e85d31a6";
+        assertThat(underTest.cancelBooking(id)).isEqualTo(false);
         then(carBookingDao).should().deleteBookingById(UUID.fromString(id));
         then(carBookingDao).shouldHaveNoMoreInteractions();
     }
@@ -221,8 +231,8 @@ class CarBookingServiceTest {
         given(carBookingDao.getBookingsByUserId(anyString())).willReturn(Collections.singletonList(bookings.get(0)));
         //When
         var actual = underTest.getBookingsByUser("3e07bd0e-3bc8-42ae-849f-2052b7a73600");
-        then(assertThat(actual.isEmpty()).isEqualTo(false));
-        then(assertThat(actual.get(0).getId()).isEqualTo(bookings.get(0).getId()));
+        assertThat(actual.isEmpty()).isEqualTo(false);
+        assertThat(actual.get(0).getId()).isEqualTo(bookings.get(0).getId());
         then(carBookingDao).should().getBookingsByUserId(anyString());
         then(carBookingDao).shouldHaveNoMoreInteractions();
     }

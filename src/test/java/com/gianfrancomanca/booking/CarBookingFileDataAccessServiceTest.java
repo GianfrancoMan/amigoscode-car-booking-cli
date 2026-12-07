@@ -6,12 +6,14 @@ import com.gianfrancomanca.user.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.*;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,10 +30,13 @@ class CarBookingFileDataAccessServiceTest {
     private Car focus, audi;
     private ArrayList<CarBooking> bookings;
     private String bookingIdTest;
+    @TempDir
+    Path tempDir;
+    String filepath;
 
     @BeforeEach
     void setUp() {
-        underTest = new CarBookingFileDataAccessService("src/test/resources/car-booking-file-data-source.cs");
+        filepath = tempDir.resolve("car-booking-file-data-source.cs").toString();
 
         LocalDate today = LocalDate.now();
 
@@ -65,15 +70,19 @@ class CarBookingFileDataAccessServiceTest {
         bookings.add(booking2);
 
         try (FileOutputStream fos =
-                     new FileOutputStream("src/test/resources/car-booking-file-data-source.cs");
+                     new FileOutputStream(filepath);
              ObjectOutputStream oos = new ObjectOutputStream(fos)) {
             oos.writeObject(bookings);
-        } catch (IOException e) {}
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        underTest = new CarBookingFileDataAccessService(filepath);
     }
 
     @Test
     @DisplayName("Should return a booking list of type ArrayList")
-    void getBookingsTest1() {
+    void getBookingsTest1()  throws RuntimeException {
         //When
         var actual = underTest.getBookings();
         //Then
@@ -85,13 +94,15 @@ class CarBookingFileDataAccessServiceTest {
 
     @Test
     @DisplayName("Should an empty list of type ArrayList if there are no bookings stored")
-    void getBookingsTest2() {
+    void getBookingsTest2() throws RuntimeException {
         bookings.clear();
         try (FileOutputStream fos =
-                     new FileOutputStream("src/test/resources/car-booking-file-data-source.cs");
+                     new FileOutputStream(filepath);
              ObjectOutputStream oos = new ObjectOutputStream(fos)) {
             oos.writeObject(bookings);
-        } catch (IOException e) {}
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         //When
         var actual = underTest.getBookings();
         //Then
@@ -101,12 +112,14 @@ class CarBookingFileDataAccessServiceTest {
 
     @Test
     @DisplayName("Should an empty list of type Collection if bookings is null")
-    void getBookingsTest3() {
+    void getBookingsTest3()throws RuntimeException {
         try (FileOutputStream fos =
-                     new FileOutputStream("src/test/resources/car-booking-file-data-source.cs");
+                     new FileOutputStream(filepath);
              ObjectOutputStream oos = new ObjectOutputStream(fos)) {
             oos.writeObject(null);
-        } catch (IOException e) {}
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
         //When
         var actual = underTest.getBookings();
         //Then
@@ -116,23 +129,25 @@ class CarBookingFileDataAccessServiceTest {
 
     @Test
     @DisplayName("Should save the booking in the file")
-    void saveBookingTest() {
+    void saveBookingTest() throws RuntimeException {
         //given
         CarBooking booking = new CarBooking("2d07e394-8c68-4aa7-97ab-52d706e31f1e", "d49a3a17-13a8-4310-a37e-7f9911ff34c8,",
                 LocalDate.now(), LocalDate.now(), LocalDate.now(), BigDecimal.valueOf(110.00));
         //when
         underTest.saveBooking(booking);
         //Then
-        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream("src/test/resources/car-booking-file-data-source.cs"))) {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(filepath))) {
             bookings =  (ArrayList<CarBooking>) ois.readObject();
-        } catch (IOException | ClassNotFoundException e) {}
+        } catch (IOException | ClassNotFoundException e) {
+            throw new RuntimeException(e);
+        }
         assertThat(bookings.size()).isEqualTo(3);
         assertThat(bookings.contains(booking)).isEqualTo(true);
     }
 
     @Test
     @DisplayName("Should return an Optional that wrap the booking with the given booking-id")
-    void findBookingByIdTest1() {
+    void findBookingByIdTest1() throws RuntimeException {
         //When
         var actual = underTest.findBookingById(bookingIdTest);
         //Then
@@ -148,7 +163,7 @@ class CarBookingFileDataAccessServiceTest {
             "''",
             "'    '"})
     @DisplayName("Should return empty optional if the given booking-id is not found")
-    void findBookingByIdTest2(String bookingIdIn) {
+    void findBookingByIdTest2 (String bookingIdIn) throws RuntimeException {
         //When
         var actual = underTest.findBookingById(bookingIdIn);
         //Then
@@ -158,7 +173,7 @@ class CarBookingFileDataAccessServiceTest {
 
     @Test
     @DisplayName("Should delete a booking with status BOOKED")
-    void deleteBookingByIdTest1() {
+    void deleteBookingByIdTest1() throws  RuntimeException {
         //When
         var actual = underTest.deleteBookingById(booking2.getId());
         //Then
@@ -175,7 +190,7 @@ class CarBookingFileDataAccessServiceTest {
             "ef39f24f-7a55-4637-b2a4-bd8f6a4d85d0"
     })
     @DisplayName("Should fail because the id provided valid uuid no exists")
-    void deleteBookingByIdTest2(String wrongID) {
+    void deleteBookingByIdTest2(String wrongID) throws RuntimeException {
         //When
         var actual = underTest.deleteBookingById(UUID.fromString(wrongID));
         //Then
@@ -188,14 +203,14 @@ class CarBookingFileDataAccessServiceTest {
     @ParameterizedTest
     @EnumSource(BookingStatus.class)
     @DisplayName("Should fail because the status is Active, Completed or already Canceled")
-    void deleteBookingByIdTest3(BookingStatus status) {
+    void deleteBookingByIdTest3(BookingStatus status) throws RuntimeException {
         if (status != BookingStatus.BOOKED) {
             CarBooking booking = new CarBooking("ef39f24f-7a55-4637-b2a4-bd8f6a4d85d0", "2d07e394-8c68-4aa7-97ab-52d706e31f1e",
                     LocalDate.now(), LocalDate.now(), LocalDate.now(), BigDecimal.valueOf(100.00));
             booking.setStatus(status);
             bookings.add(booking);
             try (FileOutputStream fos =
-                         new FileOutputStream("src/test/resources/car-booking-file-data-source.cs");
+                         new FileOutputStream(filepath);
                  ObjectOutputStream oos = new ObjectOutputStream(fos)) {
                 oos.writeObject(bookings);
             } catch (IOException e) {
@@ -211,7 +226,7 @@ class CarBookingFileDataAccessServiceTest {
 
     @Test
     @DisplayName("Should fail because the Id is null")
-    void deleteBookingByIdTest6() {
+    void deleteBookingByIdTest6() throws RuntimeException {
         //When
         var actual = underTest.deleteBookingById(null);
         //Then
@@ -220,7 +235,7 @@ class CarBookingFileDataAccessServiceTest {
 
     @Test
     @DisplayName("Should return a list of bookings with user-id provided")
-    void getBookingsByUserIdTest1() {
+    void getBookingsByUserIdTest1() throws RuntimeException {
         //When
         var actual = underTest.getBookingsByUserId(booking2.getUserId());
         //Then
@@ -232,7 +247,7 @@ class CarBookingFileDataAccessServiceTest {
     @ParameterizedTest
     @CsvSource(nullValues = "null", value = {"null", "''", "'   '", "no-valid-uuid", "2d07e394-8c68-4aa7-97ab-52d706e31f1e"})
     @DisplayName("Should return an empty list if the provided id is null, empty, invalid or valid but no exists")
-    void getBookingsByUserIdTest2(String bookingIdTest) {
+    void getBookingsByUserIdTest2(String bookingIdTest) throws RuntimeException {
         //When
         var actual = underTest.getBookingsByUserId(bookingIdTest);
         //Then
